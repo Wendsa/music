@@ -1,6 +1,5 @@
 
 import os
-import asyncio
 import hashlib
 
 from aiohttp import web
@@ -22,6 +21,7 @@ if not BASE_URL:
     raise RuntimeError("RENDER_EXTERNAL_URL is missing!")
 
 WEBHOOK_PATH = "/webhook"
+
 WEBHOOK_SECRET = hashlib.sha256(
     TOKEN.encode()
 ).hexdigest()
@@ -34,16 +34,15 @@ dp = Dispatcher()
 async def start(message: Message):
     await message.answer(
         "🎧 Добро пожаловать в Q-Music!\n\n"
-        "Музыкальный бот скоро будет готов.\n\n"
-        "Используй /help для помощи."
+        "Музыкальный бот готовится к работе!"
     )
 
 
 @dp.message(lambda message: message.text == "/help")
 async def help_command(message: Message):
     await message.answer(
-        "🎵 Q-Music — твой музыкальный бот!\n"
-        "Новые функции скоро появятся."
+        "🎵 Q-Music\n"
+        "Музыкальный бот. Новые функции скоро!"
     )
 
 
@@ -55,13 +54,20 @@ async def on_startup(bot: Bot):
     print("Q-Music webhook connected!")
 
 
-async def main():
+async def on_shutdown(bot: Bot):
+    await bot.delete_webhook()
+    await bot.session.close()
+
+
+async def health(request):
+    return web.Response(text="Q-Music is online!")
+
+
+def main():
     dp.startup.register(on_startup)
+    dp.shutdown.register(on_shutdown)
 
     app = web.Application()
-
-    async def health(request):
-        return web.Response(text="Q-Music is online!")
 
     app.router.add_get("/", health)
 
@@ -86,6 +92,7 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
+    
     
   
